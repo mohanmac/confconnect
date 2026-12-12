@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f5fb">
+    <title>ConfConnect — Conference workspace</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Main navigation">
+        <a class="brand" href="#home" aria-label="ConfConnect home">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span>ConfConnect</span>
+        </a>
+        <nav class="nav-list">
+          <a class="nav-link active" href="#home" data-page="home"><span class="nav-icon">⌂</span>Home</a>
+          <a class="nav-link" href="#conferences" data-page="conferences"><span class="nav-icon">▣</span>Conferences</a>
+          <a class="nav-link" href="#papers" data-page="papers"><span class="nav-icon">⬡</span>Paper Sentinel</a>
+          <a class="nav-link" href="#marketing" data-page="marketing"><span class="nav-icon">☷</span>Marketing</a>
+          <a class="nav-link" href="#notifications" data-page="notifications"><span class="nav-icon">♧</span>Notifications</a>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="help-card">
+            <span class="help-orb" aria-hidden="true">✦</span>
+            <strong>Need a hand?</strong>
+            <span>Your event workspace, all in one place.</span>
+            <button class="text-button" type="button" data-open-ai>Ask AI <span aria-hidden="true">↗</span></button>
+          </div>
+          <div class="account-row">
+            <span class="avatar" aria-hidden="true">M</span>
+            <span class="account-copy"><strong>mohanmac</strong><small>Workspace owner</small></span>
+            <span class="account-menu" aria-hidden="true">···</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="breadcrumb"><span>Workspace</span><span class="breadcrumb-separator">/</span><strong id="section-name">Home</strong></div>
+          <div class="topbar-actions">
+            <span class="connection-status"><i></i> Local workspace</span>
+            <button class="icon-button" type="button" aria-label="Ask the assistant" data-open-ai>✦</button>
+            <span class="avatar avatar-small" aria-label="Mohan">M</span>
+          </div>
+        </header>
+
+        <section class="page-view" id="home-page" data-view="home">
+          <div class="welcome-row">
+            <div>
+              <p class="eyebrow" id="today-label"></p>
+              <h1>Hello, <span id="user-name">mohanmac</span> <span class="wave" aria-hidden="true">👋</span></h1>
+              <p class="page-subtitle">A little clarity for everything you’re bringing together.</p>
+            </div>
+            <button class="button button-primary" type="button" data-open-conference><span aria-hidden="true">＋</span> New conference</button>
+          </div>
+
+          <div class="stat-grid" aria-label="Conference overview">
+            <article class="stat-card stat-blue"><span class="stat-icon">▣</span><span class="stat-value" id="total-count">0</span><span class="stat-label">Total conferences</span><span class="stat-foot">In your workspace</span></article>
+            <article class="stat-card stat-green"><span class="stat-icon">◷</span><span class="stat-value" id="upcoming-count">0</span><span class="stat-label">Upcoming</span><span class="stat-foot">On the horizon</span></article>
+            <article class="stat-card stat-orange"><span class="stat-icon">▷</span><span class="stat-value" id="ongoing-count">0</span><span class="stat-label">Ongoing</span><span class="stat-foot">Happening today</span></article>
+            <article class="stat-card stat-plum"><span class="stat-icon">◴</span><span class="stat-value" id="past-count">0</span><span class="stat-label">Past</span><span class="stat-foot">Already wrapped up</span></article>
+          </div>
+
+          <div class="content-grid">
+            <section class="panel upcoming-panel">
+              <div class="panel-heading"><div><p class="eyebrow">YOUR CALENDAR</p><h2>Upcoming conferences</h2></div><a class="inline-link" href="#conferences">View all <span aria-hidden="true">→</span></a></div>
+              <div id="upcoming-list" class="upcoming-list"></div>
+            </section>
+            <section class="panel credits-panel">
+              <div class="panel-heading"><div><p class="eyebrow">PAPER SENTINEL</p><h2>Credits at a glance</h2></div><span class="sparkle" aria-hidden="true">✳</span></div>
+              <div class="credit-summary"><span class="credit-number" id="paper-credits">3</span><span><strong>paper credits</strong><small>Ready when your draft is</small></span></div>
+              <div class="mini-progress"><span id="credit-progress"></span></div>
+              <p class="muted small-copy">Each local check uses one paper credit.</p>
+              <a class="button button-soft button-full" href="#papers">Open Paper Sentinel <span aria-hidden="true">→</span></a>
+            </section>
+          </div>
+
+          <section class="panel activity-panel">
+            <div class="panel-heading"><div><p class="eyebrow">RECENT ACTIVITY</p><h2>Paper checks</h2></div><a class="inline-link" href="#papers">Open Paper Sentinel <span aria-hidden="true">→</span></a></div>
+            <div id="recent-checks" class="activity-list"></div>
+          </section>
+        </section>
+
+        <section class="page-view hidden" id="conferences-page" data-view="conferences">
+          <div class="page-heading-row"><div><p class="eyebrow">PLAN WHAT’S NEXT</p><h1>Conferences</h1><p class="page-subtitle">Keep your events, dates, and details together.</p></div><button class="button button-primary" type="button" data-open-conference><span aria-hidden="true">＋</span> New conference</button></div>
+          <section class="panel directory-panel">
+            <div class="directory-toolbar"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>All conferences <span class="count-pill" id="conference-total">0</span></h2></div><label class="search-field"><span aria-hidden="true">⌕</span><input id="conference-search" type="search" placeholder="Search conferences" aria-label="Search conferences"></label></div>
+            <div id="conference-list" class="conference-list"></div>
+          </section>
+        </section>
+
+        <section class="page-view hidden" id="papers-page" data-view="papers">
+          <div class="page-heading-row paper-title-row"><div><p class="eyebrow">A THOUGHTFUL FIRST PASS</p><h1>Paper Sentinel</h1><p class="page-subtitle">Check that your submission file is ready to share with a publisher.</p></div><div class="paper-credit-pill"><span>◉</span><strong id="paper-credits-inline">3</strong><small>credits</small></div></div>
+          <div class="paper-layout">
+            <section class="panel upload-panel">
+              <div class="panel-heading"><div><p class="eyebrow">NEW CHECK</p><h2>Prepare a paper</h2></div><span class="step-badge">01</span></div>
+              <p class="muted form-intro">Choose a publisher, add optional context, and upload your paper.</p>
+              <form id="paper-form">
+                <fieldset class="publisher-fieldset"><legend>Publisher or venue</legend><div class="publisher-options">
+                  <button type="button" class="publisher-option selected" data-venue="IEEE" aria-pressed="true">✓ <span>IEEE</span></button>
+                  <button type="button" class="publisher-option" data-venue="ACM" aria-pressed="false">ACM</button>
+                  <button type="button" class="publisher-option" data-venue="Springer" aria-pressed="false">Springer</button>
+                  <button type="button" class="publisher-option" data-venue="Elsevier" aria-pressed="false">Elsevier</button>
+                  <button type="button" class="publisher-option" data-venue="Other" aria-pressed="false">Other</button>
+                </div></fieldset>
+                <input type="hidden" name="venue" id="venue-input" value="IEEE">
+                <label class="field-label" for="paper-description">Description <span class="muted">(optional)</span></label>
+                <textarea id="paper-description" name="description" rows="3" maxlength="500" placeholder="A little context about your submission…"></textarea>
+                <label class="upload-zone" for="paper-file"><span class="upload-icon" aria-hidden="true">↑</span><strong>Drop your paper here, or <span>browse files</span></strong><small>PDF, DOCX, or ZIP · up to 20 MB</small><span class="selected-file hidden" id="selected-file"></span></label>
+                <input class="visually-hidden" id="paper-file" name="file" type="file" accept=".pdf,.docx,.zip,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip" required>
+                <div class="form-footer"><span class="muted small-copy">One credit is used for each check.</span><button class="button button-primary" type="submit" id="check-submit">Run checks <span aria-hidden="true">→</span></button></div>
+                <p class="form-error hidden" id="paper-error" role="alert"></p>
+              </form>
+            </section>
+            <aside class="paper-side-column">
+              <section class="panel why-panel"><div class="why-icon">✳</div><h2>A careful first pass</h2><p class="muted">Get a quick read on the file package before you send it on its way.</p><div class="check-preview"><span>✓</span> File type and packaging</div><div class="check-preview"><span>✓</span> Publisher selection</div><div class="check-preview"><span>✓</span> Submission readiness</div></section>
+              <section class="demo-note"><span aria-hidden="true">ⓘ</span><p><strong>Local demo checks</strong><br>This workspace does not detect plagiarism, judge research quality, or connect to publishers.</p></section>
+            </aside>
+          </div>
+          <section class="panel results-panel"><div class="panel-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>Recent checks</h2></div><span class="count-pill" id="check-total">0</span></div><div id="check-list" class="check-list"></div></section>
+        </section>
+
+        <section class="page-view hidden" id="marketing-page" data-view="marketing">
+          <div class="page-heading-row"><div><p class="eyebrow">MAKE ROOM TO GROW</p><h1>Marketing credits</h1><p class="page-subtitle">A little boost for the work behind your next great event.</p></div><span class="demo-tag">DEMO WORKSPACE</span></div>
+          <section class="panel balance-panel"><div class="balance-main"><span class="balance-icon">◉</span><span><strong id="marketing-credits">40</strong><small>Marketing credits</small></span></div><div class="credit-rates"><div><strong>200+</strong><span>credits</span><small>$0.03 each</small></div><div><strong>100+</strong><span>credits</span><small>$0.07 each</small></div><div><strong>20+</strong><span>credits</span><small>$0.50 each</small></div><div><strong>1+</strong><span>credits</span><small>$5.00 each</small></div></div></section>
+          <section class="panel packs-panel"><div class="panel-heading"><div><p class="eyebrow">PICK A CREDIT PACK</p><h2>Choose what works for you</h2></div></div><div class="pack-options">
+            <button class="pack-button" type="button" data-top-up="10"><span>10 credits</span><small>Quick top-up</small><strong>$50.00</strong></button>
+            <button class="pack-button" type="button" data-top-up="20"><span>20 credits</span><small>For a busy week</small><strong>$10.00</strong></button>
+            <button class="pack-button" type="button" data-top-up="100"><span>100 credits</span><small>For your next big event</small><strong>$7.00</strong></button>
+          </div><p class="muted small-copy">Demo only: adding credits updates this browser app locally. No payment is taken.</p><button class="button button-outline" type="button" data-open-enterprise>Request an enterprise plan</button></section>
+          <section class="panel ledger-panel"><p class="eyebrow">A NOTE BEFORE YOU GO</p><h2>Simple, transparent demo pricing</h2><p class="muted">The credit prices above mirror the recording. Checkout and paid marketing services are not connected in this local demo.</p></section>
+        </section>
+
+        <section class="page-view hidden" id="notifications-page" data-view="notifications">
+          <div class="page-heading-row"><div><p class="eyebrow">STAY IN THE LOOP</p><h1>Notifications</h1><p class="page-subtitle">A quiet place for important workspace updates.</p></div></div>
+          <section class="panel notifications-panel"><div class="panel-heading"><div><p class="eyebrow">YOUR INBOX</p><h2>All caught up</h2></div><span class="notification-icon">♧</span></div><p class="muted">Conference reminders and paper-check updates will show up here.</p><a class="button button-soft" href="#home">Back to home <span aria-hidden="true">→</span></a></section>
+        </section>
+
+        <footer class="page-footer"><span>ConfConnect</span><span>Local demo workspace <i></i> Your data stays on this device</span></footer>
+      </main>
+    </div>
+
+    <dialog class="app-dialog" id="conference-dialog">
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close dialog">×</button></form>
+      <p class="eyebrow">ADD TO YOUR CALENDAR</p><h2>New conference</h2><p class="muted">Bring the important details together.</p>
+      <form id="conference-form" class="dialog-form">
+        <label for="conference-title">Conference name</label><input id="conference-title" name="title" maxlength="120" placeholder="e.g. Global Research Forum" required>
+        <div class="field-row"><div><label for="conference-date">Date</label><input id="conference-date" name="date" type="date" required></div><div><label for="conference-location">Location</label><input id="conference-location" name="location" maxlength="120" placeholder="City or online" required></div></div>
+        <label for="conference-description">Description <span class="muted">(optional)</span></label><textarea id="conference-description" name="description" rows="3" maxlength="500" placeholder="What should attendees know?"></textarea>
+        <p class="form-error hidden" id="conference-error" role="alert"></p><button class="button button-primary button-full" type="submit">Add conference <span aria-hidden="true">→</span></button>
+      </form>
+    </dialog>
+
+    <dialog class="app-dialog compact-dialog" id="ai-dialog">
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close dialog">×</button></form>
+      <p class="eyebrow">A LITTLE HELP, CLOSE AT HAND</p><h2>Ask AI <span class="demo-tag">LOCAL DEMO</span></h2><p class="muted">Get a few tips for using your workspace. Your question stays on this device.</p>
+      <form id="ai-form" class="dialog-form"><label for="ai-question">What can I help with?</label><textarea id="ai-question" rows="3" maxlength="500" placeholder="Ask about planning an event or checking a paper…" required></textarea><button class="button button-primary button-full" type="submit">Get a tip <span aria-hidden="true">→</span></button></form>
+      <div id="ai-answer" class="ai-answer hidden" aria-live="polite"></div>
+    </dialog>
+
+    <dialog class="app-dialog compact-dialog" id="enterprise-dialog">
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close dialog">×</button></form>
+      <p class="eyebrow">FOR YOUR WHOLE TEAM</p><h2>Enterprise plan</h2><p class="muted">Enterprise enquiries are not connected in this local demo. Reach out to your workspace administrator to discuss plans.</p><button class="button button-soft button-full" type="button" data-close-enterprise>Got it</button>
+    </dialog>
+
+    <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+    <script src="/app.js" defer></script>
+  </body>
+</html>
