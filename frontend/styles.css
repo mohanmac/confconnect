@@ -53,7 +53,8 @@ a { color: inherit; text-decoration: none; }
 .avatar { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 12px; background: #efeaff; color: #7354c9; font-size: 13px; font-weight: 800; }
 .avatar-small { width: 33px; height: 33px; border-radius: 50%; }
 .account-copy { display: grid; flex: 1; gap: 3px; font-size: 12px; }.account-copy small { color: var(--muted); font-size: 10px; }
-.account-menu { color: #aaa6b5; font-size: 22px; letter-spacing: 2px; }
+.account-menu { padding: 5px 7px; border: 0; border-radius: 8px; background: transparent; color: #7d778a; font-size: 10px; font-weight: 700; }
+.account-menu:hover { background: #f4f1fb; color: var(--purple-dark); }
 
 .main-content { min-height: 100vh; margin-left: 252px; padding: 0 42px 25px; }
 .topbar { display: flex; height: 74px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }

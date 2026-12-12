@@ -207,6 +207,7 @@ document.addEventListener("click", async (event) => {
   const openAi = target.closest("[data-open-ai]");
   const openEnterprise = target.closest("[data-open-enterprise]");
   const closeEnterprise = target.closest("[data-close-enterprise]");
+  const logout = target.closest("[data-logout]");
   const topUp = target.closest("[data-top-up]");
   const venue = target.closest("[data-venue]");
   if (openConference) {
@@ -218,6 +219,15 @@ document.addEventListener("click", async (event) => {
     openDialog("enterprise-dialog");
   } else if (closeEnterprise) {
     closeDialog("enterprise-dialog");
+  } else if (logout) {
+    try {
+      const result = await request("/api/logout", { method: "POST" });
+      Object.assign(state, result.state);
+      renderState();
+      showToast("You have been logged out.");
+    } catch (error) {
+      showToast(error.message);
+    }
   } else if (venue) {
     selectVenue(venue.dataset.venue);
   } else if (topUp) {

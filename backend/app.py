@@ -4,13 +4,16 @@ import io
 import json
 import os
 import re
+import secrets
 import threading
 import uuid
 import zipfile
 from datetime import date, datetime, timezone
 from email import policy
 from email.parser import BytesParser
+from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.cookies import SimpleCookie
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -27,6 +30,8 @@ DATABASE_URL = os.environ.get(
     "DATABASE_URL",
     "postgresql://confconnect:confconnect@db:5432/confconnect",
 )
+SESSION_COOKIE = "confconnect_session"
+SESSION_DAYS = 7
 
 
 class AppError(Exception):
@@ -96,18 +101,37 @@ def ensure_database() -> None:
                 ON users (LOWER(email))
                 """
             )
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS sessions (
+                    token_hash TEXT PRIMARY KEY,
+                    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    expires_at TIMESTAMPTZ NOT NULL
+                )
+                """
+            )
+            cursor.execute(
+                """
+                CREATE INDEX IF NOT EXISTS sessions_expires_at_idx
+                ON sessions (expires_at)
+                """
+            )
 
 
-def get_current_user() -> dict | None:
+def get_session_user(session_token: str | None) -> dict | None:
+    if not session_token:
+        return None
+    token_hash = sha256(session_token.encode("utf-8")).hexdigest()
     with psycopg.connect(DATABASE_URL, connect_timeout=5) as connection:
         with connection.cursor() as cursor:
             cursor.execute(
                 """
-                SELECT id::text, name, email, created_at, updated_at
-                FROM users
-                ORDER BY updated_at DESC
-                LIMIT 1
-                """
+                SELECT u.id::text, u.name, u.email, u.created_at, u.updated_at
+                FROM sessions s
+                JOIN users u ON u.id = s.user_id
+                WHERE s.token_hash = %s AND s.expires_at > NOW()
+                """,
+                (token_hash,),
             )
             row = cursor.fetchone()
     if not row:
@@ -119,6 +143,30 @@ def get_current_user() -> dict | None:
         "createdAt": row[3].isoformat(),
         "updatedAt": row[4].isoformat(),
     }
+
+
+def create_session(user_id: str) -> str:
+    session_token = secrets.token_urlsafe(32)
+    token_hash = sha256(session_token.encode("utf-8")).hexdigest()
+    with psycopg.connect(DATABASE_URL, connect_timeout=5) as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                INSERT INTO sessions (token_hash, user_id, expires_at)
+                VALUES (%s, %s, NOW() + (%s * INTERVAL '1 day'))
+                """,
+                (token_hash, user_id, SESSION_DAYS),
+            )
+    return session_token
+
+
+def delete_session(session_token: str | None) -> None:
+    if not session_token:
+        return
+    token_hash = sha256(session_token.encode("utf-8")).hexdigest()
+    with psycopg.connect(DATABASE_URL, connect_timeout=5) as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("DELETE FROM sessions WHERE token_hash = %s", (token_hash,))
 
 
 def save_user(name: str, email: str) -> dict:
@@ -225,9 +273,10 @@ class ConfConnectHandler(BaseHTTPRequestHandler):
             with STORE_LOCK:
                 store = load_store()
                 try:
-                    store["user"] = get_current_user()
-                except psycopg.Error:
-                    store["user"] = None
+                    store["user"] = get_session_user(self.session_token())
+                except psycopg.Error as error:
+                    self.send_json({"error": "Could not connect to the PostgreSQL database."}, 503)
+                    return
                 self.send_json(store)
             return
         if path == "/":
@@ -246,6 +295,8 @@ class ConfConnectHandler(BaseHTTPRequestHandler):
         try:
             if path == "/api/login":
                 self.login()
+            elif path == "/api/logout":
+                self.logout()
             elif path == "/api/conferences":
                 self.create_conference()
             elif path == "/api/papers/check":
@@ -268,6 +319,7 @@ class ConfConnectHandler(BaseHTTPRequestHandler):
         try:
             ensure_database()
             user = save_user(name, email)
+            session_token = create_session(user["id"])
         except psycopg.Error as error:
             raise AppError("Could not connect to the PostgreSQL database.", 503) from error
 
@@ -275,7 +327,29 @@ class ConfConnectHandler(BaseHTTPRequestHandler):
             store = load_store()
             store["user"] = user
             save_store(store)
-            self.send_json({"user": user, "state": store}, 200)
+            cookie = (
+                f"{SESSION_COOKIE}={session_token}; HttpOnly; Path=/; "
+                f"Max-Age={SESSION_DAYS * 24 * 60 * 60}; SameSite=Lax"
+            )
+            self.send_json({"user": user, "state": store}, 200, cookie)
+
+    def logout(self) -> None:
+        try:
+            delete_session(self.session_token())
+        except psycopg.Error as error:
+            raise AppError("Could not connect to the PostgreSQL database.", 503) from error
+        with STORE_LOCK:
+            store = load_store()
+            store["user"] = None
+            save_store(store)
+        cookie = f"{SESSION_COOKIE}=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax"
+        self.send_json({"state": store}, 200, cookie)
+
+    def session_token(self) -> str | None:
+        cookies = SimpleCookie()
+        cookies.load(self.headers.get("Cookie", ""))
+        morsel = cookies.get(SESSION_COOKIE)
+        return morsel.value if morsel else None
 
     def read_body(self, limit: int = MAX_REQUEST_BYTES) -> bytes:
         try:
@@ -414,13 +488,15 @@ class ConfConnectHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(content)
 
-    def send_json(self, payload: dict, status: int = 200) -> None:
+    def send_json(self, payload: dict, status: int = 200, cookie: str | None = None) -> None:
         content = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(content)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
         self.end_headers()
         self.wfile.write(content)
 

@@ -70,18 +70,26 @@ class ApiFlowTests(unittest.TestCase):
         cls.data_patch.stop()
         cls.data_directory.cleanup()
 
-    def post_json(self, path: str, payload: dict) -> dict:
+    def post_json_response(self, path: str, payload: dict, cookie: str | None = None) -> tuple[dict, object]:
+        headers = {"Content-Type": "application/json"}
+        if cookie:
+            headers["Cookie"] = cookie
         request = Request(
             f"{self.base_url}{path}",
             data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
+            headers=headers,
             method="POST",
         )
         with urlopen(request) as response:
-            return json.loads(response.read())
+            return json.loads(response.read()), response.headers
 
-    def get_state(self) -> dict:
-        with urlopen(f"{self.base_url}/api/state") as response:
+    def post_json(self, path: str, payload: dict) -> dict:
+        result, _ = self.post_json_response(path, payload)
+        return result
+
+    def get_state(self, cookie: str | None = None) -> dict:
+        headers = {"Cookie": cookie} if cookie else {}
+        with urlopen(Request(f"{self.base_url}/api/state", headers=headers)) as response:
             return json.loads(response.read())
 
     def test_create_conference_persists_to_workspace_state(self) -> None:
@@ -133,6 +141,18 @@ class ApiFlowTests(unittest.TestCase):
             self.post_json("/api/credits/top-up", {"amount": 10.5})
         self.assertEqual(error.exception.code, 400)
         self.assertEqual(self.get_state()["credits"]["marketing"], 40)
+
+    def test_login_session_is_removed_by_logout(self) -> None:
+        login, headers = self.post_json_response(
+            "/api/login",
+            {"name": "Session Test", "email": "session-test@example.com"},
+        )
+        cookie = headers["Set-Cookie"].split(";", 1)[0]
+        self.assertEqual(self.get_state(cookie)["user"]["email"], "session-test@example.com")
+
+        self.post_json_response("/api/logout", {}, cookie)
+
+        self.assertIsNone(self.get_state(cookie)["user"])
 
 
 if __name__ == "__main__":
