@@ -12,6 +12,7 @@ This is an independent local recreation of the visible screens. It does not conn
 - Simulate a marketing-credit top-up; no payment is processed.
 - Ask the built-in helper for local tips; questions are not sent to an AI service.
 - Store workspace data in `backend/data/store.json`.
+- Store login name and email profiles in PostgreSQL.
 
 Paper Sentinel validates basic file structure and the selected publisher. It does **not** check plagiarism, evaluate research quality, or connect to publisher systems.
 

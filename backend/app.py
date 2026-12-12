@@ -14,6 +14,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
+import psycopg
+
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND = ROOT / "frontend"
@@ -21,6 +23,10 @@ DATA_FILE = Path(__file__).resolve().parent / "data" / "store.json"
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_REQUEST_BYTES = MAX_UPLOAD_BYTES + 1024 * 1024
 STORE_LOCK = threading.Lock()
+DATABASE_URL = os.environ.get(
+    "DATABASE_URL",
+    "postgresql://confconnect:confconnect@db:5432/confconnect",
+)
 
 
 class AppError(Exception):
@@ -35,7 +41,7 @@ def new_store() -> dict:
         "checks": [],
         "notifications": [],
         "credits": {"marketing": 40, "paper": 3},
-        "user": {"name": "mohanmac", "email": "mohanmac@gmail.com"},
+        "user": None,
     }
 
 
@@ -68,6 +74,76 @@ def save_store(store: dict) -> None:
         temporary_file.replace(DATA_FILE)
     except OSError as error:
         raise RuntimeError(f"Could not save app data at {DATA_FILE}: {error}") from error
+
+
+def ensure_database() -> None:
+    with psycopg.connect(DATABASE_URL, connect_timeout=5) as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS users (
+                    id UUID PRIMARY KEY,
+                    name VARCHAR(120) NOT NULL,
+                    email VARCHAR(254) NOT NULL UNIQUE,
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+                """
+            )
+            cursor.execute(
+                """
+                CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique
+                ON users (LOWER(email))
+                """
+            )
+
+
+def get_current_user() -> dict | None:
+    with psycopg.connect(DATABASE_URL, connect_timeout=5) as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT id::text, name, email, created_at, updated_at
+                FROM users
+                ORDER BY updated_at DESC
+                LIMIT 1
+                """
+            )
+            row = cursor.fetchone()
+    if not row:
+        return None
+    return {
+        "id": row[0],
+        "name": row[1],
+        "email": row[2],
+        "createdAt": row[3].isoformat(),
+        "updatedAt": row[4].isoformat(),
+    }
+
+
+def save_user(name: str, email: str) -> dict:
+    user_id = uuid.uuid4()
+    with psycopg.connect(DATABASE_URL, connect_timeout=5) as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                INSERT INTO users (id, name, email)
+                VALUES (%s, %s, %s)
+                ON CONFLICT (email) DO UPDATE
+                SET name = EXCLUDED.name,
+                    updated_at = NOW()
+                RETURNING id::text, name, email, created_at, updated_at
+                """,
+                (user_id, name, email),
+            )
+            row = cursor.fetchone()
+    return {
+        "id": row[0],
+        "name": row[1],
+        "email": row[2],
+        "createdAt": row[3].isoformat(),
+        "updatedAt": row[4].isoformat(),
+    }
 
 
 def validate_document(filename: str, content: bytes) -> tuple[str, str]:
@@ -147,7 +223,12 @@ class ConfConnectHandler(BaseHTTPRequestHandler):
             return
         if path == "/api/state":
             with STORE_LOCK:
-                self.send_json(load_store())
+                store = load_store()
+                try:
+                    store["user"] = get_current_user()
+                except psycopg.Error:
+                    store["user"] = None
+                self.send_json(store)
             return
         if path == "/":
             self.serve_frontend("index.html", "text/html; charset=utf-8")
@@ -163,7 +244,9 @@ class ConfConnectHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         path = urlparse(self.path).path
         try:
-            if path == "/api/conferences":
+            if path == "/api/login":
+                self.login()
+            elif path == "/api/conferences":
                 self.create_conference()
             elif path == "/api/papers/check":
                 self.check_paper()
@@ -175,6 +258,24 @@ class ConfConnectHandler(BaseHTTPRequestHandler):
                 self.send_json({"error": "Not found."}, 404)
         except AppError as error:
             self.send_json({"error": str(error)}, error.status)
+
+    def login(self) -> None:
+        payload = self.read_json()
+        name = clean_text(payload.get("name"), "Name", 120)
+        email = clean_text(payload.get("email"), "Email", 254).lower()
+        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+            raise AppError("Enter a valid email address.")
+        try:
+            ensure_database()
+            user = save_user(name, email)
+        except psycopg.Error as error:
+            raise AppError("Could not connect to the PostgreSQL database.", 503) from error
+
+        with STORE_LOCK:
+            store = load_store()
+            store["user"] = user
+            save_store(store)
+            self.send_json({"user": user, "state": store}, 200)
 
     def read_body(self, limit: int = MAX_REQUEST_BYTES) -> bytes:
         try:
@@ -346,6 +447,12 @@ def main() -> None:
         raise SystemExit("PORT must be a valid number.") from error
     if not 1 <= port <= 65535:
         raise SystemExit("PORT must be between 1 and 65535.")
+
+    try:
+        ensure_database()
+        print("PostgreSQL database is ready.")
+    except psycopg.Error as error:
+        print(f"Warning: PostgreSQL is not available: {error}")
 
     server = ThreadingHTTPServer((host, port), ConfConnectHandler)
     print(f"ConfConnect is running at http://{host}:{port}")

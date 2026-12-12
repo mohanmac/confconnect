@@ -15,6 +15,16 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; background: var(--canvas); color: var(--ink); }
+.login-screen { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgba(248, 247, 251, .96); backdrop-filter: blur(12px); }
+.login-card { width: min(430px, 100%); padding: 34px; border: 1px solid var(--line); border-radius: 20px; background: #fff; box-shadow: 0 24px 70px #34205018; text-align: center; }
+.login-mark { display: grid; width: 48px; height: 48px; place-items: center; margin: 0 auto 19px; border-radius: 15px; background: linear-gradient(135deg, #7650dd, #9c79f0); color: #fff; font-size: 20px; font-weight: 800; }
+.login-card h1 { margin-bottom: 8px; font-size: 25px; }
+.login-copy { margin: 0 auto 22px; max-width: 330px; color: var(--muted); font-size: 11px; line-height: 1.7; }
+.login-form { display: grid; gap: 8px; text-align: left; }
+.login-form label { margin-top: 5px; color: #514d5f; font-size: 10px; font-weight: 700; }
+.login-form input { width: 100%; height: 43px; padding: 0 12px; border: 1px solid #eae7ef; border-radius: 9px; outline: none; color: var(--ink); font-size: 11px; }
+.login-form input:focus { border-color: #aa95e8; box-shadow: 0 0 0 3px #8d6fe819; }
+.login-form .button { margin-top: 9px; }
 button, input, textarea { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }

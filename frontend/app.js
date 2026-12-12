@@ -3,7 +3,7 @@ const state = {
   checks: [],
   notifications: [],
   credits: { marketing: 40, paper: 3 },
-  user: { name: "mohanmac", email: "mohanmac@gmail.com" },
+  user: null,
 };
 
 const pageTitles = {
@@ -63,7 +63,12 @@ function renderState() {
   document.querySelector("#ongoing-count").textContent = statusCounts.ongoing;
   document.querySelector("#past-count").textContent = statusCounts.past;
   document.querySelector("#conference-total").textContent = state.conferences.length;
-  document.querySelector("#user-name").textContent = state.user.name;
+  const userName = state.user?.name || "Guest";
+  document.querySelector("#user-name").textContent = userName;
+  document.querySelector("#account-name").textContent = userName;
+  document.querySelector("#account-email").textContent = state.user?.email || "Not signed in";
+  document.querySelector("#account-avatar").textContent = userName === "Guest" ? "?" : userName.charAt(0).toUpperCase();
+  document.querySelector("#login-screen").classList.toggle("hidden", Boolean(state.user));
   document.querySelector("#paper-credits").textContent = state.credits.paper;
   document.querySelector("#paper-credits-inline").textContent = state.credits.paper;
   document.querySelector("#marketing-credits").textContent = state.credits.marketing;
@@ -233,6 +238,35 @@ document.addEventListener("click", async (event) => {
 
 document.querySelector("#conference-search").addEventListener("input", renderConferences);
 window.addEventListener("hashchange", navigate);
+
+document.querySelector("#login-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = document.querySelector("#login-submit");
+  const errorElement = document.querySelector("#login-error");
+  errorElement.classList.add("hidden");
+  errorElement.textContent = "";
+  button.disabled = true;
+  button.textContent = "Signing in…";
+  try {
+    const values = Object.fromEntries(new FormData(form));
+    const result = await request("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(values),
+    });
+    Object.assign(state, result.state);
+    renderState();
+    form.reset();
+  } catch (error) {
+    errorElement.textContent = error.message;
+    errorElement.classList.remove("hidden");
+  } finally {
+    button.disabled = false;
+    button.innerHTML = 'Continue <span aria-hidden="true">→</span>';
+  }
+});
+
 document.querySelector("#paper-file").addEventListener("change", (event) => {
   const file = event.target.files[0];
   const label = document.querySelector("#selected-file");
